@@ -144,6 +144,24 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid v
 .pdf-sheet .wk-cell,.pdf-sheet .wk-h{cursor:default}
 .pdf-sheet .wk-chip.st0{background:#dbe8f9}.pdf-sheet .wk-chip.st1{background:#d6f1e6}.pdf-sheet .wk-chip.st2{background:#fbe1eb}.pdf-sheet .wk-chip.st3{background:#f8ebcc}.pdf-sheet .wk-h.is-today{background:#f6eee9}
 .pdf-head{display:flex;justify-content:space-between;font-size:18px;margin-bottom:10px}
+.pdf-day{width:900px;padding:22px;color:#000;--c4:#c98500}
+.pd-top{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid #000;padding-bottom:10px;margin-bottom:12px}
+.pd-brand{font-size:18px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#333}
+.pd-day{font-size:34px;font-weight:800;text-transform:capitalize;line-height:1.1}
+.pd-count{font-size:22px;font-weight:800}
+.pd-grid{display:grid;border:2px solid #000}
+.pd-h{background:#f2f2f2;border-bottom:2px solid #000;border-left:1px solid #999;padding:10px 8px;font-size:17px;font-weight:800;display:flex;align-items:center;gap:8px}
+.pd-h small{font-size:14px;font-weight:700;color:#555}
+.pd-h.pd-time{border-left:0;font-size:15px}
+.pd-bar{width:12px;height:12px;border-radius:3px;background:var(--sc)}
+.pd-time{font-size:15px;font-weight:800;padding:8px 6px;border-bottom:1px solid #bbb;white-space:nowrap;letter-spacing:0}
+.pd-empty{border-bottom:1px solid #ddd;border-left:1px solid #bbb}
+.pd-a{margin:2px;border-left:7px solid var(--sc);border-radius:4px;padding:5px 8px;color:#000;display:flex;flex-direction:column;justify-content:flex-start;gap:1px}
+.pd-a.st0{background:#dbe8f9}.pd-a.st1{background:#d6f1e6}.pd-a.st2{background:#fbe1eb}.pd-a.st3{background:#f8ebcc}
+.pd-n{font-size:19px;font-weight:800;line-height:1.15}
+.pd-s{font-size:15px;font-weight:700;line-height:1.2}
+.pd-m{font-size:13px;font-weight:600;color:#222}
+.pd-foot{margin-top:8px;font-size:12px;color:#444}
 .pdf-foot{margin-top:8px;font-size:11px;color:#6f6068}
 @media (max-width:600px){.rv-day{grid-template-columns:64px repeat(4,minmax(104px,1fr));min-width:480px}.rv-time{font-size:10.5px;padding:8px 4px;white-space:normal}}
 @media print{
@@ -353,7 +371,7 @@ dialog::backdrop{background:rgba(10,6,10,.6)}
       <input type="date" id="rvDate" style="width:auto">
       <span style="flex:1"></span>
       <button type="button" class="btn sm" data-act="rv-print">Yazdır</button>
-      <button type="button" class="btn primary sm" data-act="rv-pdf" id="rvPdf">Haftayı PDF yap / paylaş</button>
+      <button type="button" class="btn primary sm" data-act="rv-pdf" id="rvPdf">Gün gün PDF yap / paylaş</button>
     </div>
     <div id="rvOut"><div class="panel empty">Randevular yükleniyor…</div></div>
   </section>
@@ -1450,31 +1468,56 @@ function apptDialog(a0,preset){
 }
 /* PDF: haftalık tabloyu A4 yatay PDF yapar, telefonda Paylaş menüsü (WhatsApp) açılır */
 function loadScript(src){return new Promise((res,rej)=>{if(document.querySelector(`script[src="${src}"]`))return res();const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('yüklenemedi'));document.head.appendChild(s)})}
+/* PDF: seçili günden (bu haftaysa bugünden) pazara kadar her gün için ayrı bir PDF; telefonda Paylaş → WhatsApp */
+function pdfDays(){
+  const end=addDays(rvWeek,6);
+  let start=rvWeek;
+  if(today>=rvWeek&&today<=end)start=today;
+  const out=[];for(let d=start;d<=end;d=addDays(d,1))out.push(d);
+  return out;
+}
+function dayPrintHtml(d){
+  const act=dayAppts(d), cols=APPT_STAFF.length;
+  const head=`<div class="pd-h pd-time">Saat</div>`+APPT_STAFF.map((s,i)=>`<div class="pd-h st${i}"><span class="pd-bar"></span>${esc(s.name)} <small>${act.filter(a=>a.staffId===s.id).length}</small></div>`).join('');
+  const start={},cover={};
+  act.forEach(a=>{start[a.staffId+'|'+a.time]=a;const n=Math.max(1,Math.round((+a.dur||SLOT)/SLOT));for(let i=1;i<n;i++)cover[a.staffId+'|'+fromMin(toMin(a.time)+i*SLOT)]=1});
+  const rows=SLOTS.map((t,r)=>`<div class="pd-time" style="grid-row:${r+2}">${slotLabel(t)}</div>`+APPT_STAFF.map((s,i)=>{
+    const k=s.id+'|'+t;if(cover[k])return'';const a=start[k];
+    if(!a)return `<div class="pd-empty" style="grid-column:${i+2};grid-row:${r+2}"></div>`;
+    const n=Math.max(1,Math.min(Math.round((+a.dur||SLOT)/SLOT),SLOTS.length-r));
+    const sub=apptSub(a);
+    return `<div class="pd-a st${i}" style="grid-column:${i+2};grid-row:${r+2}/span ${n}"><div class="pd-n">${esc(a.customerName||'İsimsiz')}</div>${sub?`<div class="pd-s">${esc(sub)}</div>`:''}<div class="pd-m">${a.time}–${fromMin(toMin(a.time)+(+a.dur||SLOT))}${a.phone?' · '+esc(a.phone):''}${a.note?' · '+esc(a.note):''}</div></div>`;
+  }).join('')).join('');
+  return `<div class="pd-top"><div><div class="pd-brand">Enes Duman Hair</div><div class="pd-day">${esc(longDate(d))}</div></div><div class="pd-count">${act.length} randevu</div></div>
+    <div class="pd-grid" style="grid-template-columns:112px repeat(${cols},1fr);grid-template-rows:auto repeat(${SLOTS.length},minmax(44px,auto))">${head}${rows}</div>
+    <div class="pd-foot">Oluşturuldu: ${new Date().toLocaleString('tr-TR')}</div>`;
+}
 async function weekPdf(){
-  const btn=$('#rvPdf');btn.disabled=true;const old=btn.textContent;btn.textContent='PDF hazırlanıyor…';
+  const btn=$('#rvPdf');btn.disabled=true;const old=btn.textContent;
   try{
     await loadScript('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js');
     await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
-    const box=document.createElement('div');box.className='pdf-sheet';
-    box.innerHTML=`<div class="pdf-head"><div><b>Enes Duman Hair</b> · Haftalık randevu programı</div><div>${trDate(rvWeek)} – ${trDate(addDays(rvWeek,6))}</div></div>${weekLegend()}${weekGridHtml(true)}<div class="pdf-foot">Oluşturuldu: ${new Date().toLocaleString('tr-TR')}</div>`;
-    document.body.appendChild(box);
-    const canvas=await html2canvas(box,{scale:2,backgroundColor:'#ffffff',useCORS:true});
-    box.remove();
-    const {jsPDF}=window.jspdf, pdf=new jsPDF({orientation:'landscape',unit:'mm',format:'a4'});
-    const W=297,H=210,m=8, iw=W-2*m, ih=canvas.height*iw/canvas.width, pageH=H-2*m;
-    if(ih<=pageH)pdf.addImage(canvas.toDataURL('image/jpeg',0.92),'JPEG',m,m,iw,ih);
-    else{ // birden çok sayfaya böl
-      const pxPerPage=Math.floor(canvas.width*pageH/iw);
-      for(let y=0,first=true;y<canvas.height;y+=pxPerPage,first=false){
-        const c=document.createElement('canvas');c.width=canvas.width;c.height=Math.min(pxPerPage,canvas.height-y);
-        c.getContext('2d').drawImage(canvas,0,y,c.width,c.height,0,0,c.width,c.height);
-        if(!first)pdf.addPage();pdf.addImage(c.toDataURL('image/jpeg',0.92),'JPEG',m,m,iw,c.height*iw/c.width);
-      }
+    const {jsPDF}=window.jspdf, days=pdfDays(), files=[];
+    for(const [n,d] of days.entries()){
+      btn.textContent=`PDF hazırlanıyor ${n+1}/${days.length}…`;
+      const box=document.createElement('div');box.className='pdf-sheet pdf-day';box.innerHTML=dayPrintHtml(d);document.body.appendChild(box);
+      const canvas=await html2canvas(box,{scale:2,backgroundColor:'#ffffff'});box.remove();
+      const pdf=new jsPDF({orientation:'portrait',unit:'mm',format:'a4'});
+      const W=210,H=297,m=6, iw=W-2*m, ih=canvas.height*iw/canvas.width;
+      const sc=ih>H-2*m?(H-2*m)/ih:1;
+      pdf.addImage(canvas.toDataURL('image/jpeg',0.95),'JPEG',m+(iw-iw*sc)/2,m,iw*sc,ih*sc);
+      const dn=parseD(d).toLocaleDateString('tr-TR',{weekday:'long'});
+      const name=`randevular-${d}-${dn}.pdf`.replace(/ı/g,'i').replace(/ş/g,'s').replace(/ç/g,'c').replace(/ğ/g,'g').replace(/ü/g,'u').replace(/ö/g,'o').replace(/İ/g,'I').replace(/Ş/g,'S').replace(/Ç/g,'C');
+      files.push({name,pdf,file:new File([pdf.output('blob')],name,{type:'application/pdf'})});
     }
-    const name=`randevular-${rvWeek}.pdf`, blob=pdf.output('blob'), file=new File([blob],name,{type:'application/pdf'});
-    if(navigator.canShare&&navigator.canShare({files:[file]})){
-      try{await navigator.share({files:[file],title:'Haftalık randevular',text:`Enes Duman Hair randevuları ${trDate(rvWeek)} – ${trDate(addDays(rvWeek,6))}`})}catch(e){if(e.name!=='AbortError')pdf.save(name)}
-    }else{pdf.save(name);toast('PDF indirildi; WhatsApp\'ta ataç → Belge ile gönderebilirsin')}
+    const all=files.map(f=>f.file);
+    const title=days.length>1?`Randevular ${trDate(days[0])} – ${trDate(days[days.length-1])}`:`Randevular ${trDate(days[0])}`;
+    if(navigator.canShare&&navigator.canShare({files:all})){
+      try{await navigator.share({files:all,title,text:`Enes Duman Hair · ${title}`})}catch(e){if(e.name!=='AbortError')for(const f of files)f.pdf.save(f.name)}
+    }else{
+      for(const f of files){f.pdf.save(f.name);await new Promise(r=>setTimeout(r,350))}
+      toast(`${files.length} PDF indirildi; WhatsApp'ta ataç → Belge ile gönderebilirsin`);
+    }
   }catch(e){toast('PDF oluşturulamadı, internet bağlantını kontrol et')}
   finally{btn.disabled=false;btn.textContent=old}
 }
