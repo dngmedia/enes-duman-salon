@@ -112,11 +112,11 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid v
 .ct .code2{font-family:var(--f-mono);font-size:14px;color:var(--fg);overflow-wrap:anywhere}
 .ct.now .code2{color:var(--accent)}
 @media (max-width:480px){.ct{grid-template-columns:minmax(0,1fr) auto}.ct time{grid-column:1/-1}}
-.st0{--sc:var(--c1)} .st1{--sc:var(--c3)} .st2{--sc:var(--c5)}
+.st0{--sc:var(--c1)} .st1{--sc:var(--c3)} .st2{--sc:var(--c5)} .st3{--sc:var(--c4)}
 .dotc{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--sc);flex:0 0 auto}
 .rv-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px;padding:12px}
 .rv-scroll{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r);background:var(--surface)}
-.rv-day{display:grid;grid-template-columns:92px repeat(3,minmax(150px,1fr));min-width:560px}
+.rv-day{display:grid;grid-template-columns:92px repeat(4,minmax(140px,1fr));min-width:680px}
 .rv-h{position:sticky;top:0;z-index:1;background:var(--surface);border-bottom:1px solid var(--line);padding:10px;font-weight:700;font-size:14px;display:flex;align-items:center;gap:8px}
 .rv-time{font:500 12px var(--f-mono);color:var(--muted);padding:8px 10px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums;white-space:nowrap}
 .rv-cell{appearance:none;background:none;border:0;border-bottom:1px solid var(--line);border-left:1px solid var(--line);cursor:pointer;color:var(--muted);font:600 18px var(--f-body);min-height:46px}
@@ -139,13 +139,13 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid v
 .wk-chip{display:flex;gap:5px;align-items:baseline;font-size:11.5px;line-height:1.3;padding:3px 5px;border-radius:5px;background:color-mix(in srgb,var(--sc) 20%,var(--surface));cursor:pointer;min-width:0}
 .wk-chip .wk-n{min-width:0;overflow-wrap:anywhere}
 .pdf-sheet{position:absolute;left:-10000px;top:0;width:1500px;padding:24px;background:#fff;color:#1d1720;font-family:var(--f-body);
-  --surface:#ffffff;--line:#d9ccd3;--muted:#6f6068;--fg:#1d1720;--accent-soft:transparent;--c1:#2a78d6;--c3:#1baf7a;--c5:#e87ba4}
+  --surface:#ffffff;--line:#d9ccd3;--muted:#6f6068;--fg:#1d1720;--accent-soft:transparent;--c1:#2a78d6;--c3:#1baf7a;--c5:#e87ba4;--c4:#c98500}
 .pdf-sheet .wk-grid{min-width:0;border:1px solid #d9ccd3}
 .pdf-sheet .wk-cell,.pdf-sheet .wk-h{cursor:default}
-.pdf-sheet .wk-chip.st0{background:#dbe8f9}.pdf-sheet .wk-chip.st1{background:#d6f1e6}.pdf-sheet .wk-chip.st2{background:#fbe1eb}.pdf-sheet .wk-h.is-today{background:#f6eee9}
+.pdf-sheet .wk-chip.st0{background:#dbe8f9}.pdf-sheet .wk-chip.st1{background:#d6f1e6}.pdf-sheet .wk-chip.st2{background:#fbe1eb}.pdf-sheet .wk-chip.st3{background:#f8ebcc}.pdf-sheet .wk-h.is-today{background:#f6eee9}
 .pdf-head{display:flex;justify-content:space-between;font-size:18px;margin-bottom:10px}
 .pdf-foot{margin-top:8px;font-size:11px;color:#6f6068}
-@media (max-width:600px){.rv-day{grid-template-columns:64px repeat(3,minmax(112px,1fr));min-width:400px}.rv-time{font-size:10.5px;padding:8px 4px;white-space:normal}}
+@media (max-width:600px){.rv-day{grid-template-columns:64px repeat(4,minmax(104px,1fr));min-width:480px}.rv-time{font-size:10.5px;padding:8px 4px;white-space:normal}}
 @media print{
   @page{size:A4 landscape;margin:8mm}
   body.rv-printing header.top,body.rv-printing main>section:not(#tab-randevu),body.rv-printing .rv-noprint,body.rv-printing #banner,body.rv-printing #toast{display:none!important}
@@ -1265,7 +1265,9 @@ $('#advForm').addEventListener('submit',async ev=>{
 });
 
 /* ---------- randevular ---------- */
-const APPT_STAFF=[{id:'e1',name:'Enes Duman'},{id:'e2',name:'Emre Sarıkaya'},{id:'e6',name:'Sevil Boztaş'}];
+const APPT_STAFF=[{id:'e1',name:'Enes Duman'},{id:'e2',name:'Emre Sarıkaya'},{id:'e6',name:'Sevil Boztaş'},{id:'diger',name:'Diğer',other:true}];
+const isOther=id=>id==='diger';
+const apptSub=a=>isOther(a.staffId)?(a.person||''):(a.serviceName||'');
 const OPEN_H=9, CLOSE_H=21, SLOT=30;
 const SLOTS=(()=>{const a=[];for(let m=OPEN_H*60;m<CLOSE_H*60;m+=SLOT)a.push(`${pad(Math.floor(m/60))}:${pad(m%60)}`);return a})();
 const toMin=t=>{const[h,m]=t.split(':').map(Number);return h*60+m};
@@ -1314,7 +1316,7 @@ function renderDay(){
       const n=Math.max(1,Math.min(Math.round((+a.dur||SLOT)/SLOT),SLOTS.length-r));
       return `<button type="button" class="rv-appt st${i} s-${esc(a.status||'bekliyor')}" style="grid-column:${i+2};grid-row:${r+2}/span ${n}" data-act="rv-edit" data-id="${esc(a.id)}">
         <span class="rv-t">${a.time}–${fromMin(toMin(a.time)+(+a.dur||SLOT))}${a.status&&a.status!=='bekliyor'?` · ${STATUS[a.status]}`:''}</span>
-        <b>${esc(a.customerName||'İsimsiz')}</b><span class="rv-s">${esc(a.serviceName||'')}</span>${a.phone?`<span class="rv-p">${esc(a.phone)}</span>`:''}</button>`;
+        <b>${esc(a.customerName||'İsimsiz')}</b><span class="rv-s">${esc(apptSub(a))}</span>${a.phone?`<span class="rv-p">${esc(a.phone)}</span>`:''}</button>`;
     }).join('');
     return `<div class="rv-time" style="grid-row:${r+2}">${slotLabel(t)}</div>${cells}`;
   }).join('');
@@ -1327,7 +1329,7 @@ function weekGridHtml(forPrint){
   const head=`<div class="wk-h wk-time"></div>`+days.map(d=>`<div class="wk-h${d===today?' is-today':''}"${forPrint?'':` data-act="rv-goday" data-d="${d}"`}><b>${parseD(d).toLocaleDateString('tr-TR',{weekday:'long'})}</b><span>${trDate(d)} · ${dayAppts(d).length} randevu</span></div>`).join('');
   const body=SLOTS.map(t=>`<div class="wk-time">${slotLabel(t)}</div>`+days.map(d=>{
     const here=dayAppts(d).filter(a=>a.time===t).sort((a,b)=>staffIdx(a.staffId)-staffIdx(b.staffId));
-    return `<div class="wk-cell"${forPrint?'':` data-act="rv-weeknew" data-d="${d}" data-time="${t}"`}>${here.map(a=>`<div class="wk-chip st${staffIdx(a.staffId)}"${forPrint?'':` data-act="rv-edit" data-id="${esc(a.id)}"`}><span class="dotc"></span><span class="wk-n"><b>${esc(a.customerName||'İsimsiz')}</b> · ${esc(a.serviceName||'')}${(+a.dur||SLOT)>SLOT?` · ${a.time}–${fromMin(toMin(a.time)+(+a.dur))}`:''}</span></div>`).join('')}</div>`}).join('')).join('');
+    return `<div class="wk-cell"${forPrint?'':` data-act="rv-weeknew" data-d="${d}" data-time="${t}"`}>${here.map(a=>`<div class="wk-chip st${staffIdx(a.staffId)}"${forPrint?'':` data-act="rv-edit" data-id="${esc(a.id)}"`}><span class="dotc"></span><span class="wk-n"><b>${esc(a.customerName||'İsimsiz')}</b>${apptSub(a)?' · '+esc(apptSub(a)):''}${(+a.dur||SLOT)>SLOT?` · ${a.time}–${fromMin(toMin(a.time)+(+a.dur))}`:''}</span></div>`).join('')}</div>`}).join('')).join('');
   return `<div class="wk-grid">${head}${body}</div>`;
 }
 function weekLegend(){return `<div class="wk-legend">${APPT_STAFF.map((s,i)=>`<span class="st${i}"><span class="dotc"></span>${esc(s.name)}</span>`).join('')}</div>`}
@@ -1346,14 +1348,15 @@ function apptDialog(a0,preset){
     <label>Saat <select id="aTm">${SLOTS.map(t=>`<option value="${t}"${t===a.time?' selected':''}>${slotLabel(t)}</option>`).join('')}</select></label>
     <label>Çalışan <select id="aSt">${APPT_STAFF.map(s=>`<option value="${s.id}"${s.id===a.staffId?' selected':''}>${esc(s.name)}</option>`).join('')}</select></label>
     <label>Süre <select id="aDu">${[30,60,90,120,150,180,240].map(m=>`<option value="${m}"${m===(+a.dur||SLOT)?' selected':''}>${m<60?m+' dk':(m/60).toString().replace('.',',')+' saat'}</option>`).join('')}</select></label>
-    <label class="full">İşlem <select id="aSv">${svcOptions(a.serviceId)}</select></label>
+    <label class="full" id="aSvW">İşlem <select id="aSv">${svcOptions(a.serviceId)}</select></label>
     <label class="full" id="aSvCw"${svc&&svc.custom?'':' hidden'}>İşlem adı (elle yaz) <input id="aSvC" value="${esc(svc&&svc.custom?a.serviceName:'')}"></label>
-    <div class="full combo"><label>Müşteri adı soyadı <input id="aCu" value="${esc(a.customerName)}" placeholder="Yaz; kayıtlıysa listeden seç" autocomplete="off"></label><div class="drop" id="aCuDrop" hidden></div></div>
+    <label class="full" id="aWhoW" hidden>Kiminle <span class="muted" style="font-weight:500">· isteğe bağlı</span><input id="aWho" value="${esc(a.person||'')}" placeholder="Örn. Schwarzkopf temsilcisi Ali Bey"></label>
+    <div class="full combo"><label><span id="aCuL">Müşteri adı soyadı</span> <input id="aCu" value="${esc(a.customerName)}" placeholder="Yaz; kayıtlıysa listeden seç" autocomplete="off"></label><div class="drop" id="aCuDrop" hidden></div></div>
     <label class="full">Telefon / iletişim <input id="aPh" inputmode="tel" value="${esc(a.phone||'')}" placeholder="05xx xxx xx xx"></label>
     <label class="full">Not <input id="aNt" value="${esc(a.note||'')}" placeholder="Örn. ilk geliş, kapora alındı"></label>
     <div class="full"><div class="lbl">Durum</div><div class="seg" id="aStat">${Object.entries(STATUS).map(([k,v])=>`<button type="button" data-p="${k}" aria-pressed="${(a.status||'bekliyor')===k}">${v}</button>`).join('')}</div></div>
     ${a0?`<div class="full" style="display:flex;gap:8px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:12px">
-      <button type="button" class="btn sm" id="aToRec">Adisyona aktar</button>
+      ${isOther(a.staffId)?'':'<button type="button" class="btn sm" id="aToRec">Adisyona aktar</button>'}
       ${a.phone?`<button type="button" class="btn sm" id="aCopy">Telefonu kopyala</button>`:''}
       <button type="button" class="btn ghost sm danger" id="aDel">Randevuyu sil</button></div>`:''}
   </div>`,async()=>{
@@ -1361,32 +1364,38 @@ function apptDialog(a0,preset){
     const s=S.services.find(x=>x.id===$('#aSv').value);
     const customerName=$('#aCu').value.trim().replace(/\s+/g,' ');
     if(!date){toast('Tarih seç');return false}
-    if(!customerName){toast('Müşteri adını yaz');$('#aCu').focus();return false}
+    const other=isOther(staffId);
+    if(!customerName){toast(other?'Ne olduğunu yaz (örn. tedarikçi görüşmesi)':'Müşteri adını yaz');$('#aCu').focus();return false}
     if(toMin(time)+dur>CLOSE_H*60){toast(`Randevu ${pad(CLOSE_H)}:00'den sonra bitemez`);return false}
     const status=(document.querySelector('#aStat [aria-pressed="true"]')||{}).dataset?.p||'bekliyor';
     if(status!=='iptal'){
       const clash=S.appts.concat().filter(x=>x.id!==a.id&&x.date===date&&x.staffId===staffId&&x.status!=='iptal'&&toMin(x.time)<toMin(time)+dur&&toMin(time)<toMin(x.time)+(+x.dur||SLOT));
       if(clash.length){toast(`${staffName(staffId)} o saatte dolu: ${clash[0].time} ${clash[0].customerName}`);return false}
     }
+    const phone=$('#aPh').value.trim();
     let custId=a.customerId;const known=S.customers.find(c=>c.id===custId);
+    if(other){custId=null}
+    else{
     if(!known||fullName(known).toLocaleLowerCase('tr')!==customerName.toLocaleLowerCase('tr')){
       const same=S.customers.filter(c=>fullName(c).toLocaleLowerCase('tr')===customerName.toLocaleLowerCase('tr'));
       custId=same.length===1?same[0].id:null;
     }
-    const phone=$('#aPh').value.trim();
     if(!custId){
       const p=customerName.split(' ');custId=uid();
       await put('customers',{id:custId,firstName:p.length>1?p.slice(0,-1).join(' '):p[0],lastName:p.length>1?p[p.length-1]:'',phone,notes:[],colorCode:'',createdAt:new Date().toISOString()});
     }else{const c=S.customers.find(x=>x.id===custId);if(c&&phone&&!c.phone)await put('customers',Object.assign({},c,{phone}))}
-    await put('appointments',{id:a.id,date,time,dur,staffId,staffName:staffName(staffId),serviceId:s?s.id:'',serviceName:s?(s.custom?($('#aSvC').value.trim()||s.name):s.name):'',customerId:custId,customerName,phone,note:$('#aNt').value.trim(),status,createdAt:a.createdAt||new Date().toISOString()});
+    }
+    await put('appointments',{id:a.id,date,time,dur,staffId,staffName:staffName(staffId),serviceId:!other&&s?s.id:'',serviceName:!other&&s?(s.custom?($('#aSvC').value.trim()||s.name):s.name):'',customerId:custId,customerName,person:other?$('#aWho').value.trim():'',phone,note:$('#aNt').value.trim(),status,createdAt:a.createdAt||new Date().toISOString()});
     if(mondayOf(date)!==rvWeek){setRvDay(date)}
     toast(a0?'Randevu güncellendi':`Randevu eklendi · ${trDate(date)} ${time} · ${staffName(staffId)}`);
   },a0?'Kaydet':'Randevuyu ekle');
   // etkileşimler
   $('#aSv').addEventListener('change',()=>{const s=S.services.find(x=>x.id===$('#aSv').value);$('#aSvCw').hidden=!(s&&s.custom)});
+  const applyKind=()=>{const o=isOther($('#aSt').value);$('#aSvW').hidden=o;if(o)$('#aSvCw').hidden=true;$('#aWhoW').hidden=!o;$('#aCuL').textContent=o?'Ne var? (görüşme, toplantı vb.)':'Müşteri adı soyadı';$('#aCu').placeholder=o?'Örn. Tedarikçi görüşmesi':'Yaz; kayıtlıysa listeden seç'};
+  $('#aSt').addEventListener('change',applyKind);applyKind();
   $('#aStat').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;document.querySelectorAll('#aStat button').forEach(x=>x.setAttribute('aria-pressed',x===b))});
   const drop=$('#aCuDrop'), inp=$('#aCu');
-  inp.addEventListener('input',()=>{a.customerId=null;const q=inp.value.toLocaleLowerCase('tr').trim();if(!q){drop.hidden=true;return}
+  inp.addEventListener('input',()=>{a.customerId=null;const q=inp.value.toLocaleLowerCase('tr').trim();if(!q||isOther($('#aSt').value)){drop.hidden=true;return}
     const m=S.customers.filter(c=>(fullName(c)+' '+(c.phone||'')).toLocaleLowerCase('tr').includes(q)).slice(0,6);
     drop.innerHTML=m.map(c=>`<button type="button" data-cid="${esc(c.id)}"><span>${esc(fullName(c))}</span><span class="muted">${esc(c.phone||'')}</span></button>`).join('');drop.hidden=!m.length});
   drop.addEventListener('click',e=>{const b=e.target.closest('[data-cid]');if(!b)return;const c=S.customers.find(x=>x.id===b.dataset.cid);if(!c)return;a.customerId=c.id;inp.value=fullName(c);if(c.phone&&!$('#aPh').value)$('#aPh').value=c.phone;drop.hidden=true});

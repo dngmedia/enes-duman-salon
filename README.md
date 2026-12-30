@@ -34,7 +34,7 @@
 
 ## Sekmeler
 - **İşlem Kayıtları:** adisyon — müşteri (yoksa otomatik oluşur), çok satırlı işlem, her satıra usta/çırak, ödeme şekli (Nakit / Kart / Oluşum POS / IBAN), isteğe bağlı boya no / not.
-- **Randevular:** gün görünümü (09:00–21:00, 30 dk dilimler; Enes Duman, Emre Sarıkaya, Sevil Boztaş sütunları), haftalık tüm randevular tek ekranda, çakışma kontrolü, durum (Bekliyor/Geldi/Gelmedi/İptal), adisyona aktarma, yazdırma ve haftalık PDF (telefonda Paylaş → WhatsApp).
+- **Randevular:** gün görünümü (09:00–21:00, 30 dk dilimler; Enes Duman, Emre Sarıkaya, Sevil Boztaş ve görüşmeler için Diğer sütunu), haftalık tüm randevular tek ekranda, çakışma kontrolü, durum (Bekliyor/Geldi/Gelmedi/İptal), adisyona aktarma, yazdırma ve haftalık PDF (telefonda Paylaş → WhatsApp).
 - **Giderler:** tarih, gider kalemi (30 kalem, krediler dahil), tutar, not.
 - **Kart KDV:** Kart ödemelerinde %20 KDV raporda düşülür; Raporlar sekmesinden "kart tutarının %20'si" ya da "KDV fiyata dahil (÷1,20)" seçilir.
 - **Avanslar:** tarih, çalışan, tutar, not. Sadece takip içindir; gider, prim ve kâr hesabından düşülmez.
