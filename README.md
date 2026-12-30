@@ -32,6 +32,11 @@
 ### 4. Aç
 `https://dngmedia.github.io/enes-duman-salon/` → yönetici e-postası ve şifresiyle giriş. İlk girişte işlemler ve çalışanlar otomatik yüklenir.
 
+## Randevu hesapları (Emre, Sevil)
+- `roles.js`: yönetici e-postası ve randevu hesapları. Randevu hesabıyla girilince sadece **Randevular** görünür (ekle / düzenle / sil).
+- `firestore.rules`: randevu hesapları yalnızca `appointments` okuyup yazabilir, `services` ve `customers` sadece okunur. Hesap eklenince **iki dosyada da** e-postayı güncelle.
+- Kullanıcılar Firebase → Authentication → Users → Add user ile açılır. Girişte sadece kullanıcı adı yazılabilir: `emre` → `emre@enesdumanhair.com`.
+
 ## Sekmeler
 - **İşlem Kayıtları:** adisyon — müşteri (yoksa otomatik oluşur), çok satırlı işlem, her satıra usta/çırak, ödeme şekli (Nakit / Kart / Oluşum POS / IBAN), isteğe bağlı boya no / not.
 - **Randevular:** gün görünümü (09:00–21:00, 30 dk dilimler; Enes Duman, Emre Sarıkaya, Sevil Boztaş ve görüşmeler için Diğer sütunu), haftalık tüm randevular tek ekranda, çakışma kontrolü, durum (Bekliyor/Geldi/Gelmedi/İptal), adisyona aktarma, yazdırma ve haftalık PDF (telefonda Paylaş → WhatsApp).

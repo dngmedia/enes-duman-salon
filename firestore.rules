@@ -1,13 +1,27 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Sadece aşağıdaki listedeki e-postalarla giriş yapan kişiler okuyup yazabilir.
+    // Yönetici: her şeyi okur ve yazar
     function yonetici() {
       return request.auth != null
-        && request.auth.token.email in ['YONETICI_EPOSTA@gmail.com'];
+        && request.auth.token.email in ['enesdumanhair@gmail.com'];
+    }
+    // Randevu hesapları: sadece randevular (okuma + yazma), işlem listesi ve müşteri listesi (sadece okuma)
+    function randevuHesabi() {
+      return request.auth != null
+        && request.auth.token.email in ['emre@enesdumanhair.com', 'sevil@enesdumanhair.com'];
     }
     match /{document=**} {
       allow read, write: if yonetici();
+    }
+    match /appointments/{id} {
+      allow read, write: if randevuHesabi();
+    }
+    match /services/{id} {
+      allow read: if randevuHesabi();
+    }
+    match /customers/{id} {
+      allow read: if randevuHesabi();
     }
   }
 }

@@ -154,6 +154,7 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid v
   body.rv-printing .wk-grid{min-width:0;font-size:10px}
   body.rv-printing .wk-chip,body.rv-printing .rv-appt{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
+.staff-mode .tab:not([data-tab="randevu"]),.staff-mode #banner{display:none!important}
 .seg{display:flex;flex-wrap:wrap;gap:6px}
 .seg button{appearance:none;background:var(--surface-2);border:1px solid var(--line);color:var(--fg);font:600 13px var(--f-body);padding:7px 12px;border-radius:99px;cursor:pointer}
 .seg button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
@@ -252,7 +253,7 @@ dialog::backdrop{background:rgba(10,6,10,.6)}
 <div class="login" id="login" hidden>
   <form id="loginForm">
     <div><h1>Enes Duman <em>Hair</em></h1><div class="muted">Yönetici girişi</div></div>
-    <label>E-posta <input type="email" id="lEmail" autocomplete="username" required></label>
+    <label>Kullanıcı adı veya e-posta <input type="text" id="lEmail" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
     <label>Şifre <input type="password" id="lPass" autocomplete="current-password" required></label>
     <div class="err" id="lErr"></div>
     <button class="btn primary" type="submit">Giriş yap</button>
@@ -511,6 +512,7 @@ dialog::backdrop{background:rgba(10,6,10,.6)}
 
 <script type="module">
 import { firebaseConfig } from "./firebase-config.js?v=2";
+import { LOGIN_DOMAIN, ADMIN_EMAILS, STAFF } from "./roles.js?v=1";
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, collection, doc, setDoc, deleteDoc, getDoc, getDocs, onSnapshot, query, where, writeBatch } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
@@ -597,7 +599,11 @@ async function seedIfEmpty(){
     await b.commit();
   }catch(e){console.error('Başlangıç verisi yazılamadı',e)}
 }
-function startData(){
+let ROLE='admin', staffInfo=null;
+function startData(email){
+  staffInfo=STAFF[email]||null;ROLE=staffInfo?'staff':'admin';
+  document.body.classList.toggle('staff-mode',ROLE==='staff');
+  if(ROLE==='staff'){startStaffData();return}
   mode='db';setStatus('','Bağlanıyor…');
   loadTimer=setTimeout(()=>setStatus('warn','Veri henüz gelmedi, bağlantını kontrol et'),10000);
   ['employees','services','customers'].forEach(c=>{
@@ -618,7 +624,16 @@ function startData(){
   migrateSplit();
   if(!$('#tab-rapor').hidden)rpPreset_(rpPreset);
 }
+function startStaffData(){
+  mode='db';setStatus('','Bağlanıyor…');showTab('randevu');
+  loadTimer=setTimeout(()=>setStatus('warn','Veri henüz gelmedi, bağlantını kontrol et'),10000);
+  ['services','customers'].forEach(c=>{
+    unsubs.push(onSnapshot(collection(fs,c),s=>{S[c]=snapList(s);if(!s.metadata.fromCache){clearTimeout(loadTimer);setStatus('ok',staffInfo.name+' · randevu hesabı')}},onErr));
+  });
+  subAppts();
+}
 function stopData(){
+  document.body.classList.remove('staff-mode');ROLE='admin';staffInfo=null;
   unsubs.forEach(u=>u());unsubs=[];
   if(unsubRec)unsubRec();unsubRec=null;if(unsubExp)unsubExp();unsubExp=null;S.expenses=[];if(unsubAdv)unsubAdv();unsubAdv=null;S.advances=[];if(unsubAppt)unsubAppt();unsubAppt=null;S.appts=[];mode='loading';
   S.employees=[];S.services=[];S.customers=[];S.records=[];selCus=null;rCusId=null;
@@ -628,15 +643,16 @@ async function init(){
   render();
   onAuthStateChanged(auth,u=>{
     $('#boot').hidden=true;
-    if(u){$('#login').hidden=true;startData()}
+    if(u){$('#login').hidden=true;startData((u.email||'').toLowerCase())}
     else{stopData();render();$('#login').hidden=false;$('#lEmail').focus()}
   });
   $('#loginForm').addEventListener('submit',async ev=>{
     ev.preventDefault();$('#lErr').textContent='';
-    try{await signInWithEmailAndPassword(auth,$('#lEmail').value.trim(),$('#lPass').value)}
+    let em=$('#lEmail').value.trim().toLocaleLowerCase('tr').replace(/ı/g,'i');if(!em.includes('@'))em+='@'+LOGIN_DOMAIN;
+    try{await signInWithEmailAndPassword(auth,em,$('#lPass').value)}
     catch(e){
       const c=e&&e.code;
-      $('#lErr').textContent=['auth/invalid-credential','auth/wrong-password','auth/user-not-found','auth/invalid-email'].includes(c)?'E-posta veya şifre hatalı.'
+      $('#lErr').textContent=['auth/invalid-credential','auth/wrong-password','auth/user-not-found','auth/invalid-email'].includes(c)?'Kullanıcı adı veya şifre hatalı.'
         :c==='auth/too-many-requests'?'Çok fazla deneme yapıldı, birkaç dakika sonra tekrar dene.'
         :c==='auth/operation-not-allowed'?'E-posta/Şifre girişi Firebase\'de açık değil (Authentication → Sign-in method).'
         :(c==='auth/api-key-not-valid.-please-pass-a-valid-api-key.'||c==='auth/invalid-api-key')?'Firebase bağlantı bilgisi geçersiz (firebase-config.js).'
@@ -1356,7 +1372,7 @@ function apptDialog(a0,preset){
     <label class="full">Not <input id="aNt" value="${esc(a.note||'')}" placeholder="Örn. ilk geliş, kapora alındı"></label>
     <div class="full"><div class="lbl">Durum</div><div class="seg" id="aStat">${Object.entries(STATUS).map(([k,v])=>`<button type="button" data-p="${k}" aria-pressed="${(a.status||'bekliyor')===k}">${v}</button>`).join('')}</div></div>
     ${a0?`<div class="full" style="display:flex;gap:8px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:12px">
-      ${isOther(a.staffId)?'':'<button type="button" class="btn sm" id="aToRec">Adisyona aktar</button>'}
+      ${isOther(a.staffId)||ROLE==='staff'?'':'<button type="button" class="btn sm" id="aToRec">Adisyona aktar</button>'}
       ${a.phone?`<button type="button" class="btn sm" id="aCopy">Telefonu kopyala</button>`:''}
       <button type="button" class="btn ghost sm danger" id="aDel">Randevuyu sil</button></div>`:''}
   </div>`,async()=>{
@@ -1375,6 +1391,7 @@ function apptDialog(a0,preset){
     const phone=$('#aPh').value.trim();
     let custId=a.customerId;const known=S.customers.find(c=>c.id===custId);
     if(other){custId=null}
+    else if(ROLE==='staff'){const same=S.customers.filter(c=>fullName(c).toLocaleLowerCase('tr')===customerName.toLocaleLowerCase('tr'));if(!(known&&fullName(known).toLocaleLowerCase('tr')===customerName.toLocaleLowerCase('tr')))custId=same.length===1?same[0].id:null}
     else{
     if(!known||fullName(known).toLocaleLowerCase('tr')!==customerName.toLocaleLowerCase('tr')){
       const same=S.customers.filter(c=>fullName(c).toLocaleLowerCase('tr')===customerName.toLocaleLowerCase('tr'));
@@ -1401,7 +1418,7 @@ function apptDialog(a0,preset){
   drop.addEventListener('click',e=>{const b=e.target.closest('[data-cid]');if(!b)return;const c=S.customers.find(x=>x.id===b.dataset.cid);if(!c)return;a.customerId=c.id;inp.value=fullName(c);if(c.phone&&!$('#aPh').value)$('#aPh').value=c.phone;drop.hidden=true});
   if(a0){
     $('#aDel').addEventListener('click',async e=>{if(!armed(e.currentTarget))return;try{await del('appointments',a.id);$('#dlg').close();toast('Randevu silindi')}catch(err){}});
-    $('#aToRec').addEventListener('click',()=>{
+    if($('#aToRec'))$('#aToRec').addEventListener('click',()=>{
       $('#dlg').close();
       const s=S.services.find(x=>x.id===a.serviceId);
       lines=[Object.assign(newLine(),{svc:s?s.id:'',price:s&&s.price?String(s.price):'',custom:s&&s.custom?a.serviceName:'',staff:new Set([a.staffId])})];
